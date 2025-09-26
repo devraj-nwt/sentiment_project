@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sentiment Analysis</title>
+    <style>
+        body { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+            font-family: Arial, sans-serif; 
+            background: #f9f9f9; 
+        }
+        .container { 
+            width: 500px; 
+            text-align: center; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+        }
+        textarea, input[type="file"] { 
+            width: 100%; 
+            margin: 10px 0; 
+            padding: 10px; 
+            border-radius: 5px; 
+            border: 1px solid #ccc; 
+        }
+        button { 
+            padding: 10px 20px; 
+            border: none; 
+            background: #4CAF50; 
+            color: white; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            margin-top: 10px; 
+        }
+        button:hover { 
+            background: #45a049; 
+        }
+        .history-btn { 
+            margin-top: 15px; 
+            display: inline-block; 
+            text-decoration: none; 
+            padding: 8px 15px; 
+            background: #2196F3; 
+            color: white; 
+            border-radius: 5px; 
+        }
+        .history-btn:hover { 
+            background: #0b7dda; 
+        }
+        .result { 
+            margin-top: 15px; 
+            font-size: 18px; 
+            font-weight: bold; 
+        }
+        .method-select { 
+            margin: 15px 0; 
+        }
+        .breakdown { 
+            margin-top: 10px; 
+            text-align: left; 
+        }
+        .processing { 
+            color: orange; 
+            font-weight: bold; 
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Sentiment Analysis Tool</h1>
+
+    <form id="sentimentForm" enctype="multipart/form-data">
+        {% csrf_token %}
+        <textarea name="text" rows="5" placeholder="Enter your text...">{{ request.POST.text }}</textarea><br>
+
+        <label>Or upload a file:</label>
+        <input type="file" name="file" accept=".txt,.csv"><br>
+
+        <div class="method-select">
+            <label>
+                <input type="radio" name="method" value="textblob" checked>
+                TextBlob
+            </label>
+            &nbsp;&nbsp;
+            <label>
+                <input type="radio" name="method" value="huggingface">
+                Hugging Face
+            </label>
+        </div>
+
+        <button type="submit">Analyze</button>
+    </form>
+
+    <div id="status"></div>
+    <div class="result" id="resultDiv" style="display:none;">
+        <div>Overall Sentiment: <span id="overall"></span> (<span id="overall_score"></span>%)</div>
+        <div class="breakdown">
+            Positive: <span id="pos_pct"></span>%<br>
+            Negative: <span id="neg_pct"></span>%<br>
+            Neutral: <span id="neu_pct"></span>%
+        </div>
+    </div>
+
+    <a href="{% url 'history' %}" class="history-btn">View Past Results</a>
+</div>
+
+<script>
+document.getElementById("sentimentForm").onsubmit = function(e){
+    e.preventDefault();
+    var formData = new FormData(this);
+    var statusDiv = document.getElementById("status");
+    var resultDiv = document.getElementById("resultDiv");
+    resultDiv.style.display = "none";
+    statusDiv.innerHTML = "Processing...";
+
+    fetch("", {
+        method: "POST",
+        body: formData,
+        headers: {'X-Requested-With': 'XMLHttpRequest'}
+    }).then(response => response.json())
+    .then(data => {
+        if(data.processing){
+            // Poll for result
+            var file_name = data.file_name;
+            var interval = setInterval(function(){
+                fetch("?file="+file_name)
+                .then(resp=>resp.json())
+                .then(res=>{
+                    if(!res.processing){
+                        clearInterval(interval);
+                        statusDiv.style.display="none";
+                        resultDiv.style.display="block";
+                        document.getElementById("overall").innerText = res.overall;
+                        document.getElementById("overall_score").innerText = res.overall_score.toFixed(2);
+                        document.getElementById("pos_pct").innerText = res.pos_pct.toFixed(2);
+                        document.getElementById("neg_pct").innerText = res.neg_pct.toFixed(2);
+                        document.getElementById("neu_pct").innerText = res.neu_pct.toFixed(2);
+                    }
+                });
+            }, 2000);
+        } else {
+            // Text input result
+            statusDiv.style.display="none";
+            resultDiv.style.display="block";
+            document.getElementById("overall").innerText = data.overall;
+            document.getElementById("overall_score").innerText = data.overall_score.toFixed(2);
+            document.getElementById("pos_pct").innerText = data.pos_pct.toFixed(2);
+            document.getElementById("neg_pct").innerText = data.neg_pct.toFixed(2);
+            document.getElementById("neu_pct").innerText = data.neu_pct.toFixed(2);
+        }
+    });
+};
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

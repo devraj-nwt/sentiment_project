@@ -1,0 +1,6 @@
+Django>=4.2,<5.0
+gunicorn>=21.2
+textblob>=0.17
+transformers>=4.40
+torch>=2.1
+
